@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Warehouse Sales Analytics App
 
 Web GUI for exploring warehouse and retail sales. Flask backend, SQLite database, plain HTML/JS frontend.
@@ -53,3 +54,6 @@ git remote add origin https://github.com/YOUR_USERNAME/warehouse-analytics-app.g
 git push -u origin main
 ```
 Check that you are allowed to share the data before making the repository public; otherwise keep it private.
+=======
+
+>>>>>>> 1ed4a9ed5d94af9012ac4cf9ebb73fa36d2b420f
