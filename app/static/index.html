@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Warehouse Analytics</title><style>
+:root{color-scheme:light dark;--bg:#f2f4f7;--card:#fff;--fg:#18212b;--line:#dde1e7;--a:#1f6f8b}
+@media(prefers-color-scheme:dark){:root{--bg:#11151a;--card:#1b212a;--fg:#e8ecf1;--line:#343d49}}
+body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--fg)}header{background:var(--a);color:#fff;padding:12px 16px;font-size:19px}
+main{padding:14px}nav button,.bt,select,input{font:inherit;padding:8px 12px;margin:0 6px 8px 0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer;max-width:100%}
+nav button.on{background:var(--a);color:#fff}section{display:none}section.on{display:block}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px;overflow-x:auto}.k b{display:block;font-size:21px}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}.bar{height:9px;background:var(--a);border-radius:3px}
+</style></head><body><header>Warehouse Sales Analytics</header><main>
+<nav></nav><div><select id="year"></select><select id="item_type"></select><select id="supplier"></select></div><div id="msg" role="status"></div>
+<section id="Dashboard"><div class="k" id="kpis"></div><div class="c"><h3>Monthly sales</h3><div id="monthly"></div></div><div class="c"><h3>Item types</h3><div id="types"></div></div><div class="c"><h3>Top 10 suppliers</h3><div id="sups"></div></div></section>
+<section id="Products"><input id="search" placeholder="Search product"><div class="c"><div id="prod"></div><button class="bt" id="prev">Previous</button><button class="bt" id="next">Next</button> <small id="pg"></small></div></section>
+<section id="Reports"><div class="c"><h3>Download report</h3><p>The year, item type and supplier filters apply.</p><button class="bt" data-r="pdf">PDF</button><button class="bt" data-r="excel">Excel</button><button class="bt" data-r="csv">Products CSV</button></div></section>
+<section id="Data"><div class="c"><h3>Data quality</h3><div id="qual"></div></div><div class="c"><h3>Upload new CSV</h3><p>This replaces the current data. Columns must match the original file.</p><input type="file" id="file" accept=".csv"><button class="bt" id="up">Upload</button></div></section>
+</main><script>
+const $=i=>document.getElementById(i),F=['year','item_type','supplier'];let page=1,total=0,tab='Dashboard';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),n=v=>Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
+const qs=(x={})=>new URLSearchParams({...Object.fromEntries(F.map(i=>[i,$(i).value])),...x});
+async function get(u){const r=await fetch(u);if(!r.ok)throw Error('Request failed ('+r.status+')');return r.json()}
+const table=(h,rows)=>rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'No data';
+function bars(rows,key){const m=Math.max(1,...rows.map(r=>r.total));return table(['Name','','Retail','Warehouse','Total'],rows.map(r=>[esc(r[key]),`<div style="min-width:90px"><div class="bar" style="width:${Math.max(0,r.total)/m*100}%"></div></div>`,n(r.retail),n(r.warehouse),n(r.total)]))}
+async function load(){$('msg').textContent='Loading...';try{
+if(tab=='Dashboard'){const d=await get('/api/summary?'+qs());$('kpis').innerHTML=Object.entries(d.kpis).map(([k,v])=>`<div class="c"><small>${k}</small><b>${n(v)}</b></div>`).join('');$('monthly').innerHTML=bars(d.monthly,'ym');$('types').innerHTML=bars(d.types,'item_type');$('sups').innerHTML=bars(d.suppliers,'supplier')}
+if(tab=='Products'){const d=await get('/api/products?'+qs({search:$('search').value,page}));total=d.total;$('prod').innerHTML=table(['Product','Type','Retail','Warehouse','Total','ABC'],d.rows.map(r=>[esc(r.item),esc(r.type),n(r.retail),n(r.warehouse),n(r.total),r.abc]));$('pg').textContent=`Page ${page} of ${Math.max(1,Math.ceil(total/25))}`}
+if(tab=='Data'){const d=await get('/api/quality');$('qual').innerHTML=table(['Check','Value'],Object.entries(d.checks).map(([k,v])=>[k,n(v)]))+`<p>Months: ${d.months.map(esc).join(', ')}</p>`}
+$('msg').textContent=''}catch(e){$('msg').textContent=e.message}}
+function show(t){tab=t;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.textContent==t));load()}
+async function init(){const d=await get('/api/filters');for(const [i,l] of [['year','years'],['item_type','item types'],['supplier','suppliers']])$(i).innerHTML=`<option value="">All ${l}</option>`+d[i].map(v=>`<option>${esc(v)}</option>`).join('');show(tab)}
+for(const t of ['Dashboard','Products','Reports','Data']){const b=document.createElement('button');b.textContent=t;b.onclick=()=>show(t);document.querySelector('nav').append(b)}
+F.forEach(i=>$(i).onchange=()=>{page=1;load()});$('search').onchange=()=>{page=1;load()};
+$('prev').onclick=()=>{if(page>1){page--;load()}};$('next').onclick=()=>{if(page*25<total){page++;load()}};
+document.querySelectorAll('[data-r]').forEach(a=>a.onclick=()=>location.href=`/api/report/${a.dataset.r}?${qs()}`);
+$('up').onclick=async()=>{const f=$('file').files[0];if(!f)return;const body=new FormData;body.append('file',f);$('msg').textContent='Uploading...';const r=await fetch('/api/upload',{method:'POST',headers:{'X-App':'warehouse'},body});const d=await r.json().catch(()=>({error:'Upload failed'}));if(r.ok){page=1;await init();$('msg').textContent=n(d.rows)+' rows loaded'}else $('msg').textContent=d.error};
+init();
+</script></body></html>

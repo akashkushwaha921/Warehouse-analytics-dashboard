@@ -1,0 +1,12 @@
+relationship 67c58981-f303-54b3-841f-adc2e6be82bd
+	fromColumn: fact_sales.date
+	toColumn: dim_date.date
+
+relationship 5cf60cdb-ae9d-5b86-af07-de24100eef79
+	fromColumn: fact_sales.item_code
+	toColumn: dim_item.item_code
+
+relationship 6baa4f38-eb11-5244-8a22-0c9fa37885c4
+	fromColumn: fact_sales.supplier_id
+	toColumn: dim_supplier.supplier_id
+

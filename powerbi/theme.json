@@ -1,0 +1,13 @@
+{
+  "name": "Warehouse",
+  "dataColors": [
+    "#1f6f8b",
+    "#e07a5f",
+    "#81a36b",
+    "#3d5a80",
+    "#f2cc8f"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#17202A",
+  "tableAccent": "#1f6f8b"
+}

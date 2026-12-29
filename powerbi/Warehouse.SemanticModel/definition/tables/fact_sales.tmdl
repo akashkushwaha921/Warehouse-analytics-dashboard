@@ -1,0 +1,77 @@
+table fact_sales
+
+	measure 'Retail Sales' = CALCULATE(SUM(fact_sales[retail_sales]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+		formatString: #,0
+
+	measure 'Warehouse Sales' = CALCULATE(SUM(fact_sales[warehouse_sales]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+		formatString: #,0
+
+	measure 'Retail Transfers' = CALCULATE(SUM(fact_sales[retail_transfers]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+		formatString: #,0
+
+	measure 'Total Sales' = [Retail Sales] + [Warehouse Sales]
+		formatString: #,0
+
+	measure 'Months Count' = DISTINCTCOUNT(fact_sales[date])
+		formatString: #,0
+
+	measure 'Avg Monthly Sales' = DIVIDE([Total Sales], [Months Count])
+		formatString: #,0
+
+	measure 'Warehouse Share %' = DIVIDE([Warehouse Sales], [Total Sales])
+		formatString: 0.0%
+
+	measure 'Transfer to Retail Ratio' = DIVIDE([Retail Transfers], [Retail Sales])
+		formatString: 0.00
+
+	measure 'Active SKUs' = CALCULATE(DISTINCTCOUNT(fact_sales[item_code]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+		formatString: #,0
+
+	measure 'Active Suppliers' = CALCULATE(DISTINCTCOUNT(fact_sales[supplier_id]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+		formatString: #,0
+
+	measure 'Supplier Share %' = DIVIDE([Total Sales], CALCULATE([Total Sales], ALLSELECTED(dim_supplier)))
+		formatString: 0.0%
+
+	measure 'Top 10 Supplier Share %' = DIVIDE(SUMX(TOPN(10, ALLSELECTED(dim_supplier), [Total Sales]), [Total Sales]), CALCULATE([Total Sales], ALLSELECTED(dim_supplier)))
+		formatString: 0.0%
+
+	column date
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: date
+
+	column item_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: item_code
+
+	column supplier_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: supplier_id
+
+	column retail_sales
+		dataType: double
+		summarizeBy: none
+		sourceColumn: retail_sales
+
+	column retail_transfers
+		dataType: double
+		summarizeBy: none
+		sourceColumn: retail_transfers
+
+	column warehouse_sales
+		dataType: double
+		summarizeBy: none
+		sourceColumn: warehouse_sales
+
+	partition fact_sales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_sales.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"date", type date}, {"item_code", type text}, {"supplier_id", Int64.Type}, {"retail_sales", type number}, {"retail_transfers", type number}, {"warehouse_sales", type number}}, "en-US")
+				in
+				    Typed

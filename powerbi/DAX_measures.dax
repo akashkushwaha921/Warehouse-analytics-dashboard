@@ -1,0 +1,23 @@
+Retail Sales = CALCULATE(SUM(fact_sales[retail_sales]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+
+Warehouse Sales = CALCULATE(SUM(fact_sales[warehouse_sales]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+
+Retail Transfers = CALCULATE(SUM(fact_sales[retail_transfers]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+
+Total Sales = [Retail Sales] + [Warehouse Sales]
+
+Months Count = DISTINCTCOUNT(fact_sales[date])
+
+Avg Monthly Sales = DIVIDE([Total Sales], [Months Count])
+
+Warehouse Share % = DIVIDE([Warehouse Sales], [Total Sales])
+
+Transfer to Retail Ratio = DIVIDE([Retail Transfers], [Retail Sales])
+
+Active SKUs = CALCULATE(DISTINCTCOUNT(fact_sales[item_code]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+
+Active Suppliers = CALCULATE(DISTINCTCOUNT(fact_sales[supplier_id]), KEEPFILTERS(dim_item[is_product] = TRUE()))
+
+Supplier Share % = DIVIDE([Total Sales], CALCULATE([Total Sales], ALLSELECTED(dim_supplier)))
+
+Top 10 Supplier Share % = DIVIDE(SUMX(TOPN(10, ALLSELECTED(dim_supplier), [Total Sales]), [Total Sales]), CALCULATE([Total Sales], ALLSELECTED(dim_supplier)))

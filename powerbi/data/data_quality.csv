@@ -1,0 +1,8 @@
+check,value
+Raw rows,364038
+"Duplicate (month, supplier, item) keys",0
+Blank supplier (set to UNKNOWN),234
+Blank item type (set to UNKNOWN),1
+Rows with a negative quantity,1925
+Non-product rows (excluded from KPIs),768
+Item codes with >1 item type,39

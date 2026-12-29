@@ -1,0 +1,31 @@
+table dim_item
+
+	column item_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: item_code
+
+	column item_description
+		dataType: string
+		summarizeBy: none
+		sourceColumn: item_description
+
+	column item_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: item_type
+
+	column is_product
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_product
+
+	partition dim_item = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_item.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"item_code", type text}, {"item_description", type text}, {"item_type", type text}, {"is_product", type logical}}, "en-US")
+				in
+				    Typed
